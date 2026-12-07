@@ -52,6 +52,8 @@ contract SpritzRouterSecurityTest is PermitHelper {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         swapModule = new SwapModuleMock();
 
@@ -180,7 +182,7 @@ contract SpritzRouterSecurityTest is PermitHelper {
 
         vm.prank(attacker);
         vm.expectRevert(); // Invalid signature
-        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32(0), fakePermit);
+        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32(0), fakePermit, _noAuth());
 
         // Victim's funds unchanged
         assertEq(permitToken.balanceOf(victim), VICTIM_BALANCE);
@@ -208,7 +210,7 @@ contract SpritzRouterSecurityTest is PermitHelper {
 
         vm.prank(attacker);
         vm.expectRevert(); // Still fails - permit signature is invalid
-        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32(0), fakePermit);
+        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32(0), fakePermit, _noAuth());
 
         assertEq(permitToken.balanceOf(victim), VICTIM_BALANCE);
     }
@@ -321,7 +323,7 @@ contract SpritzRouterSecurityTest is PermitHelper {
 
         vm.prank(attacker);
         vm.expectRevert();
-        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32("steal3"), fakePermit);
+        router.payWithTokenOnBehalf(victim, address(permitToken), 1000e18, bytes32("steal3"), fakePermit, _noAuth());
 
         // Victim's balance completely unchanged
         assertEq(paymentToken.balanceOf(victim), victimBalanceBefore);
@@ -357,6 +359,8 @@ contract MaliciousSwapModuleTest is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         paymentToken = new ERC20Mock();
         sourceToken = new ERC20Mock();

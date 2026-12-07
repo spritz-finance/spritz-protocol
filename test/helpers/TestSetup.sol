@@ -49,6 +49,8 @@ abstract contract BaseTestSetup is PermitHelper {
     function _setupRouter() internal {
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         vm.label(address(router), "Router");
     }

@@ -47,6 +47,8 @@ abstract contract SwapModuleIntegrationBase is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         sourceToken = new ERC20Mock();
         paymentToken = new ERC20Mock();

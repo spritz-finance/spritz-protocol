@@ -420,8 +420,12 @@ contract SpritzRouterTest is RouterTestSetup {
         vm.expectEmit(true, true, true, true);
         emit Payment(recipient, payer, address(permitToken), amount, address(permitToken), amount, paymentRef);
 
+        ISpritzRouter.OnBehalfAuth memory auth = _signTokenIntent(
+            address(router), payer, payerPrivateKey, address(permitToken), amount, paymentRef, 0, block.timestamp + 1 hours
+        );
+
         vm.prank(relayer);
-        router.payWithTokenOnBehalf(payer, address(permitToken), amount, paymentRef, permit);
+        router.payWithTokenOnBehalf(payer, address(permitToken), amount, paymentRef, permit, auth);
 
         assertEq(permitToken.balanceOf(recipient), amount);
         assertEq(permitToken.balanceOf(payer), 0);
@@ -456,8 +460,12 @@ contract SpritzRouterTest is RouterTestSetup {
             swapData: ""
         });
 
+        ISpritzRouter.OnBehalfAuth memory auth = _signSwapIntent(
+            address(router), payer, payerPrivateKey, address(paymentToken), swapParams, paymentRef, 0, block.timestamp + 1 hours
+        );
+
         vm.prank(relayer);
-        router.payWithSwapOnBehalf(payer, address(paymentToken), swapParams, paymentRef, permit);
+        router.payWithSwapOnBehalf(payer, address(paymentToken), swapParams, paymentRef, permit, auth);
 
         assertEq(paymentToken.balanceOf(recipient), paymentAmount);
     }
@@ -739,9 +747,13 @@ contract SpritzRouterTest is RouterTestSetup {
             block.timestamp + 1 hours
         );
 
+        ISpritzRouter.OnBehalfAuth memory auth = _signTokenIntent(
+            address(router), payer, payerPrivateKey, address(permitToken), amount, paymentRef, 0, block.timestamp + 1 hours
+        );
+
         // Any relayer can submit
         vm.prank(relayer);
-        router.payWithTokenOnBehalf(payer, address(permitToken), amount, paymentRef, permit);
+        router.payWithTokenOnBehalf(payer, address(permitToken), amount, paymentRef, permit, auth);
 
         assertEq(permitToken.balanceOf(recipient), amount);
         assertEq(permitToken.balanceOf(payer), 0);
@@ -767,6 +779,8 @@ contract SpritzRouterInvariantTest is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         paymentToken = new ERC20Mock();
 
