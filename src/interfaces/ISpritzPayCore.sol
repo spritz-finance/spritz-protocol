@@ -24,7 +24,8 @@ interface ISpritzPayCore {
     );
 
     /// @notice Processes a payment by transferring tokens to the recipient and emitting an event
-    /// @dev Tokens must be transferred to the contract before calling pay()
+    /// @dev Tokens must be transferred to the contract before calling pay(), in the same transaction.
+    ///      Only callable by owner-authorized callers (SpritzRouter).
     /// @param caller The original payer address (used for event emission)
     /// @param paymentToken The token to transfer to the recipient (must be accepted)
     /// @param paymentAmount Amount of paymentToken to transfer

@@ -44,13 +44,14 @@ interface ISwapModule {
     }
 
     /// @notice Execute a token-to-token swap
-    /// @dev Input tokens must already be transferred to the swap module before calling
+    /// @dev Input tokens must already be transferred to the swap module before calling.
+    ///      Only callable by the router, which funds the module in the same transaction.
     /// @param params Swap parameters
     /// @return result The amounts spent and received
     function swap(SwapParams calldata params) external returns (SwapResult memory result);
 
     /// @notice Execute a swap with native ETH as input
-    /// @dev msg.value should match params.inputAmount
+    /// @dev msg.value must equal params.inputAmount. Only callable by the router.
     /// @param params Swap parameters (inputToken should be address(0))
     /// @return result The amounts spent and received
     function swapNative(SwapParams calldata params) external payable returns (SwapResult memory result);

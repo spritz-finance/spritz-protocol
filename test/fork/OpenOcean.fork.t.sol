@@ -60,8 +60,9 @@ contract OpenOceanForkTest is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        core.setAuthorizedCaller(address(router), true);
 
-        swapModule = new OpenOceanModule(OPENOCEAN_EXCHANGE, WETH);
+        swapModule = new OpenOceanModule(address(router), OPENOCEAN_EXCHANGE, WETH);
         router.setSwapModule(address(swapModule));
 
         // Setup USDC as accepted payment token

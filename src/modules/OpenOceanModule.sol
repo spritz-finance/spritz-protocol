@@ -22,12 +22,14 @@ contract OpenOceanModule is SwapModuleBase {
     /// @notice Creates a new OpenOcean swap module
     /// @dev Constructor is payable to save ~200 gas on deployment.
     ///      Validates exchange address is non-zero.
+    /// @param _router Address of the SpritzRouter allowed to execute swaps
     /// @param _openOceanExchange Address of the OpenOcean exchange contract on this chain
     /// @param _weth Address of the WETH contract on this chain (for native ETH swaps)
     constructor(
+        address _router,
         address _openOceanExchange,
         address _weth
-    ) payable SwapModuleBase(_weth) {
+    ) payable SwapModuleBase(_router, _weth) {
         require(_openOceanExchange != address(0), "Invalid exchange");
         openOceanExchange = _openOceanExchange;
     }
@@ -35,7 +37,7 @@ contract OpenOceanModule is SwapModuleBase {
     /// @inheritdoc ISwapModule
     function swap(
         SwapParams calldata params
-    ) external override returns (SwapResult memory result) {
+    ) external override onlyRouter returns (SwapResult memory result) {
         (bytes memory callData, address target) = _decodeSwapData(params.swapData);
         if (target != openOceanExchange) revert InvalidSwapTarget();
 
@@ -53,14 +55,15 @@ contract OpenOceanModule is SwapModuleBase {
 
         _validateResult(params, result);
         _transferOutput(params, result.outputAmountReceived);
-        _refundExcessInput(params.inputToken, params.refundTo, inputAfter);
+        _refundExcessInput(params.inputToken, params.refundTo, _unspentInput(params, result, inputAfter));
     }
 
     /// @inheritdoc ISwapModule
     function swapNative(
         SwapParams calldata params
-    ) external payable override returns (SwapResult memory result) {
+    ) external payable override onlyRouter returns (SwapResult memory result) {
         if (params.inputToken != address(0)) revert InvalidNativeSwap();
+        if (msg.value != params.inputAmount) revert InvalidNativeAmount();
 
         (bytes memory callData, address target) = _decodeSwapData(params.swapData);
         if (target != openOceanExchange) revert InvalidSwapTarget();
@@ -81,7 +84,7 @@ contract OpenOceanModule is SwapModuleBase {
 
         _validateResult(params, result);
         _transferOutput(params, result.outputAmountReceived);
-        _refundExcessNative(params.refundTo, inputAfter);
+        _refundExcessNative(params.refundTo, _unspentInput(params, result, inputAfter));
     }
 
     /// @dev Executes the swap call to OpenOcean exchange

@@ -90,6 +90,8 @@ contract SpritzRouterPermit2Test is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         swapModule = new SwapModuleMock();
 
@@ -377,6 +379,8 @@ contract SpritzRouterPermit2SecurityTest is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         paymentToken = new ERC20Mock();
 
@@ -427,7 +431,7 @@ contract SpritzRouterPermit2SecurityTest is Test {
 
         vm.prank(attacker);
         vm.expectRevert(); // Invalid signature
-        router.payWithTokenOnBehalf(victim, address(paymentToken), 1000e18, bytes32(0), fakePermit);
+        router.payWithTokenOnBehalf(victim, address(paymentToken), 1000e18, bytes32(0), fakePermit, ISpritzRouter.OnBehalfAuth(0, block.timestamp + 1 hours, ""));
 
         assertEq(paymentToken.balanceOf(victim), victimBalanceBefore);
     }
@@ -492,7 +496,7 @@ contract SpritzRouterPermit2SecurityTest is Test {
         // Vector 3: OnBehalf with fake permit (fails - invalid signature)
         vm.prank(attacker);
         vm.expectRevert();
-        router.payWithTokenOnBehalf(victim, address(paymentToken), 1000e18, bytes32("steal3"), fakePermit);
+        router.payWithTokenOnBehalf(victim, address(paymentToken), 1000e18, bytes32("steal3"), fakePermit, ISpritzRouter.OnBehalfAuth(0, block.timestamp + 1 hours, ""));
 
         // Victim's balance completely unchanged
         assertEq(paymentToken.balanceOf(victim), victimBalanceBefore);
@@ -552,6 +556,8 @@ contract SpritzRouterEIP2612SecurityTest is PermitHelper {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        vm.prank(admin);
+        core.setAuthorizedCaller(address(router), true);
 
         permitToken = new ERC20PermitMock();
 
@@ -572,7 +578,7 @@ contract SpritzRouterEIP2612SecurityTest is PermitHelper {
         // Attacker tries to use it for victim
         vm.prank(attacker);
         vm.expectRevert();
-        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32(0), attackerPermit);
+        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32(0), attackerPermit, _noAuth());
     }
 
     /// @notice Permit with wrong spender fails
@@ -625,7 +631,7 @@ contract SpritzRouterEIP2612SecurityTest is PermitHelper {
         // Attacker replay also fails
         vm.prank(attacker);
         vm.expectRevert();
-        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32("attacker-replay"), permit);
+        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32("attacker-replay"), permit, _noAuth());
     }
 
     /// @notice Permit with zero value is valid but does nothing
@@ -673,18 +679,26 @@ contract SpritzRouterEIP2612SecurityTest is PermitHelper {
         assertEq(permitToken.balanceOf(victim), 10_000e18 - amount * 3);
     }
 
-    /// @notice Frontrunning a permit doesn't steal funds
+    /// @notice Frontrunning a permit cannot re-target the payment to another reference
+    /// @dev Before the EIP-712 intent, the permit alone authorized the debit, so whoever saw it
+    ///      could pay their own invoice with the victim's tokens (Aikido 1321803768).
     function test_Security_PermitFrontrunSafe() public {
         uint256 amount = 1000e18;
 
         ISpritzRouter.PermitData memory permit =
             _signPermit(address(permitToken), victim, victimPrivateKey, address(router), amount, block.timestamp + 1 hours);
+        ISpritzRouter.OnBehalfAuth memory auth = _signTokenIntent(
+            address(router), victim, victimPrivateKey, address(permitToken), amount, bytes32("victim"), 0, block.timestamp + 1 hours
+        );
 
-        // Attacker frontruns and executes the permit
+        // Attacker frontruns with the victim's signatures but its own payment reference
         vm.prank(attacker);
-        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32("frontrun"), permit);
+        vm.expectRevert(SpritzRouter.InvalidSignature.selector);
+        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32("frontrun"), permit, auth);
 
-        // Funds went to recipient, not attacker
+        // The victim's intended payment still goes through
+        vm.prank(attacker);
+        router.payWithTokenOnBehalf(victim, address(permitToken), amount, bytes32("victim"), permit, auth);
         assertEq(permitToken.balanceOf(recipient), amount);
         assertEq(permitToken.balanceOf(attacker), 0);
     }

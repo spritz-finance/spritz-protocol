@@ -44,6 +44,16 @@ contract SpritzPayCore is Ownable {
     /// @notice Maps payment token addresses to their designated recipient addresses
     mapping(address => address) public tokenRecipients;
 
+    /// @notice Addresses allowed to call pay() (e.g. SpritzRouter)
+    /// @dev pay() settles from the Core's own balance, so it must only be reachable from callers
+    ///      that fund the Core and call pay() atomically in the same transaction.
+    mapping(address => bool) public isAuthorizedCaller;
+
+    /// @notice Emitted when a pay() caller is authorized or deauthorized
+    /// @param caller The caller address
+    /// @param authorized Whether the caller may call pay()
+    event AuthorizedCallerSet(address indexed caller, bool authorized);
+
     constructor() payable {}
 
     /// @dev Enables the initializer pattern for Solady Ownable
@@ -59,8 +69,9 @@ contract SpritzPayCore is Ownable {
     }
 
     /// @notice Processes a payment by transferring tokens to the recipient and emitting an event
-    /// @dev Tokens must be transferred to this contract before calling pay().
-    ///      Typically called by SpritzRouter after handling approvals/swaps.
+    /// @dev Tokens must be transferred to this contract before calling pay(), in the same transaction.
+    ///      Only authorized callers (SpritzRouter) may call it: otherwise anyone could settle any
+    ///      balance held by the Core against their own payment reference, or emit spoofed events.
     /// @param caller The original payer address (used for event emission)
     /// @param paymentToken The token to transfer to the recipient (must be accepted)
     /// @param paymentAmount Amount of paymentToken to transfer
@@ -75,6 +86,7 @@ contract SpritzPayCore is Ownable {
         uint256 sourceTokenSpent,
         bytes32 paymentReference
     ) external {
+        if (!isAuthorizedCaller[msg.sender]) revert Unauthorized();
         address _paymentRecipient = tokenRecipients[paymentToken];
         if (_paymentRecipient == address(0))
             revert TokenNotAccepted(paymentToken);
@@ -136,6 +148,16 @@ contract SpritzPayCore is Ownable {
         if (recipient == address(0)) revert ZeroAddress();
         _acceptedPaymentTokens.add(token);
         tokenRecipients[token] = recipient;
+    }
+
+    /// @notice Authorizes or deauthorizes an address to call pay()
+    /// @dev Only callable by owner. Authorize the SpritzRouter after deployment.
+    /// @param caller The address to update
+    /// @param authorized Whether the address may call pay()
+    function setAuthorizedCaller(address caller, bool authorized) external onlyOwner {
+        if (caller == address(0)) revert ZeroAddress();
+        isAuthorizedCaller[caller] = authorized;
+        emit AuthorizedCallerSet(caller, authorized);
     }
 
     /// @notice Removes a payment token from the accepted list

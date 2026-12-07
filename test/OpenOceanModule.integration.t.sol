@@ -16,7 +16,7 @@ contract OpenOceanModuleIntegrationTest is SwapModuleIntegrationBase {
         _baseSetUp();
 
         exchange = new MockDEXExchange();
-        openOceanModule = new OpenOceanModule(address(exchange), address(weth));
+        openOceanModule = new OpenOceanModule(address(router), address(exchange), address(weth));
 
         vm.prank(admin);
         router.setSwapModule(address(openOceanModule));

@@ -23,7 +23,7 @@ contract ParaSwapModuleIntegrationTest is SwapModuleIntegrationBase {
 
         registry.setValidAugustus(address(augustus), true);
 
-        paraSwapModule = new ParaSwapModule(address(registry), address(weth));
+        paraSwapModule = new ParaSwapModule(address(router), address(registry), address(weth));
 
         vm.prank(admin);
         router.setSwapModule(address(paraSwapModule));

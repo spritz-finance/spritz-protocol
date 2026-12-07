@@ -35,6 +35,8 @@ contract SpritzPayCoreTest is Test {
 
         spritzPay = new SpritzPayCore();
         spritzPay.initialize(admin);
+        vm.prank(admin);
+        spritzPay.setAuthorizedCaller(address(this), true);
 
         paymentToken = new ERC20Mock();
         alternativeToken = new ERC20Mock();
@@ -366,6 +368,8 @@ contract SpritzPayCoreInvariantTest is Test {
 
         spritzPay = new SpritzPayCore();
         spritzPay.initialize(admin);
+        vm.prank(admin);
+        spritzPay.setAuthorizedCaller(address(this), true);
 
         paymentToken = new ERC20Mock();
 

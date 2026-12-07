@@ -26,7 +26,7 @@ contract OpenOceanModuleTest is Test {
         exchange = new MockDEXExchange();
         weth = new MockWETH();
 
-        module = new OpenOceanModule(address(exchange), address(weth));
+        module = new OpenOceanModule(address(this), address(exchange), address(weth));
 
         inputToken = new ERC20Mock();
         outputToken = new ERC20Mock();
