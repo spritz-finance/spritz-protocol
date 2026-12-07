@@ -13,7 +13,7 @@ abstract contract SwapModuleBase is ISwapModule {
     /// @notice Thrown when the swap target address is invalid
     error InvalidSwapTarget();
 
-    /// @notice Thrown when input amount spent exceeds maximum allowed (ExactOutput)
+    /// @notice Thrown when input amount spent exceeds params.inputAmount (either swap type)
     error InsufficientInput();
 
     /// @notice Thrown when output amount received is below minimum required
@@ -28,18 +28,40 @@ abstract contract SwapModuleBase is ISwapModule {
     /// @notice Thrown when swapNative is called with non-zero inputToken
     error InvalidNativeSwap();
 
+    /// @notice Thrown when swapNative msg.value differs from params.inputAmount
+    error InvalidNativeAmount();
+
+    /// @notice Thrown when swap/swapNative is called by anyone other than the router
+    error OnlyRouter();
+
+    /// @notice The only address allowed to execute swaps (SpritzRouter)
+    /// @dev The router funds the module and calls swap() atomically. Restricting callers stops
+    ///      third parties from executing arbitrary aggregator calls against any balance the
+    ///      module holds between transactions.
+    address public immutable router;
+
     /// @notice The WETH contract for native ETH swaps
     IWETH9 public immutable weth;
 
+    /// @param _router Address of the SpritzRouter allowed to call swap/swapNative
     /// @param _weth Address of the WETH contract
-    constructor(address _weth) {
+    constructor(address _router, address _weth) {
+        require(_router != address(0), "Invalid router");
         require(_weth != address(0), "Invalid WETH");
+        router = _router;
         weth = IWETH9(_weth);
     }
 
-    /// @dev Validates swap result based on swap type
-    /// For ExactInput: validates output >= minimum
-    /// For ExactOutput: validates output >= exact amount AND input <= maximum
+    /// @dev Restricts swap execution to the router
+    modifier onlyRouter() {
+        if (msg.sender != router) revert OnlyRouter();
+        _;
+    }
+
+    /// @dev Validates swap result
+    /// Output must be >= params.outputAmount (minimum for ExactInput, exact for ExactOutput).
+    /// Input spent must be <= params.inputAmount for BOTH swap types, so a swap can never
+    /// consume more than this call supplied (e.g. other balance held by the module).
     function _validateResult(
         SwapParams calldata params,
         SwapResult memory result
@@ -47,11 +69,20 @@ abstract contract SwapModuleBase is ISwapModule {
         if (result.outputAmountReceived < params.outputAmount) {
             revert InsufficientOutput();
         }
-        if (params.swapType == SwapType.ExactOutput) {
-            if (result.inputAmountSpent > params.inputAmount) {
-                revert InsufficientInput();
-            }
+        if (result.inputAmountSpent > params.inputAmount) {
+            revert InsufficientInput();
         }
+    }
+
+    /// @dev Unspent input belonging to this call: params.inputAmount - spent, capped at the
+    ///      module's remaining balance. Never the module's whole balance.
+    function _unspentInput(
+        SwapParams calldata params,
+        SwapResult memory result,
+        uint256 balanceAfter
+    ) internal pure returns (uint256 unspent) {
+        unspent = params.inputAmount - result.inputAmountSpent;
+        if (unspent > balanceAfter) unspent = balanceAfter;
     }
 
     /// @dev Transfers output tokens based on swap type

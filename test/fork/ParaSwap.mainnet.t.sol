@@ -59,8 +59,9 @@ contract ParaSwapMainnetTest is Test {
 
         router = new SpritzRouter(address(core));
         router.initialize(admin);
+        core.setAuthorizedCaller(address(router), true);
 
-        swapModule = new ParaSwapModule(PARASWAP_REGISTRY, WETH);
+        swapModule = new ParaSwapModule(address(router), PARASWAP_REGISTRY, WETH);
         router.setSwapModule(address(swapModule));
 
         // Setup USDC as accepted payment token
