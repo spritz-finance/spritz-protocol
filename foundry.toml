@@ -39,14 +39,14 @@ base_local = "http://127.0.0.1:8546"
 
 # Etherscan V2 API - same key works for all chains
 [etherscan]
-mainnet = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-sepolia = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-arbitrum = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-base = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-optimism = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-polygon = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-avalanche = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-bsc = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6" }
-hyperevm = { key = "IFB6M2MYCIY6WKFH5VXQH1JDWGT4MXVDD6", chain = 999, url = "https://api.hyperevmscan.io/api" }
+mainnet = { key = "${ETHERSCAN_API_KEY}" }
+sepolia = { key = "${ETHERSCAN_API_KEY}" }
+arbitrum = { key = "${ETHERSCAN_API_KEY}" }
+base = { key = "${ETHERSCAN_API_KEY}" }
+optimism = { key = "${ETHERSCAN_API_KEY}" }
+polygon = { key = "${ETHERSCAN_API_KEY}" }
+avalanche = { key = "${ETHERSCAN_API_KEY}" }
+bsc = { key = "${ETHERSCAN_API_KEY}" }
+hyperevm = { key = "${ETHERSCAN_API_KEY}", chain = 999, url = "https://api.hyperevmscan.io/api" }
 
 # See more config options https://github.com/foundry-rs/foundry/blob/master/crates/config/README.md#all-options
