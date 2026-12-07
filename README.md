@@ -74,7 +74,7 @@ config.json          <- Central configuration (salts, chains, addresses)
     ├── contracts    <- Contract definitions with salts and constructor args
     │   ├── SpritzPayCore (no args)
     │   ├── SpritzRouter (args: ["SpritzPayCore"])
-    │   └── OpenOceanModule (args: ["${chain.openOcean}", "${chain.weth}"])
+    │   └── OpenOceanModule (args: ["SpritzRouter", "${chain.openOcean}", "${chain.weth}"])
     │
     └── chains       <- Chain configurations with RPC, explorer, and addresses
         ├── ethereum (addresses: weth, openOcean, paraSwapRegistry)

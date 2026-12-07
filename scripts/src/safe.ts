@@ -11,6 +11,7 @@
  *
  * Actions:
  *   bun safe setSwapModule <chain> <moduleAddress>         Set the swap module on Router
+ *   bun safe authorizeRouter <chain>                       Allow the Router to call Core.pay (required after deploy)
  *   bun safe addPaymentToken <chain> <token> <recipient>   Add a payment token on Core
  *   bun safe removePaymentToken <chain> <token>            Remove a payment token from Core
  *   bun safe sweep <chain> <contract> <token> <to>         Sweep tokens from a contract
@@ -83,6 +84,7 @@ const ROUTER_ABI = [
 
 const CORE_ABI = [
   "function addPaymentToken(address token, address recipient) external",
+  "function setAuthorizedCaller(address caller, bool authorized) external",
   "function removePaymentToken(address token) external",
   "function sweep(address token, address to) external",
   "function owner() view returns (address)",
@@ -592,6 +594,31 @@ async function setSwapModule(
   await proposeTransaction(config, chainName, transactions, `Set swap module to ${moduleAddress}`);
 }
 
+async function authorizeRouter(
+  config: Config,
+  chainName: string,
+  environment: Environment
+): Promise<void> {
+  const addresses = getDeploymentAddresses(config, chainName, environment);
+  if (!addresses) {
+    error(`No deployment found for ${chainName} (${environment})`);
+    process.exit(1);
+  }
+
+  const iface = new ethers.Interface(CORE_ABI);
+  const data = iface.encodeFunctionData("setAuthorizedCaller", [addresses.router.address, true]);
+
+  const transactions: TransactionData[] = [
+    {
+      to: addresses.core.address,
+      data,
+      value: "0",
+    },
+  ];
+
+  await proposeTransaction(config, chainName, transactions, `Authorize Router ${addresses.router.address} to call Core.pay`);
+}
+
 async function addPaymentToken(
   config: Config,
   chainName: string,
@@ -946,6 +973,9 @@ function printUsage(): void {
   log(`  ${colors.green}bun safe setSwapModule <chain> <moduleAddress>${colors.reset}`);
   log(`      Set the swap module on Router`);
   log("");
+  log(`  ${colors.green}bun safe authorizeRouter <chain>${colors.reset}`);
+  log(`      Allow the Router to call Core.pay (required after deploying Core + Router)`);
+  log("");
   log(`  ${colors.green}bun safe addPaymentToken <chain> <token> <recipient>${colors.reset}`);
   log(`      Add a payment token on Core`);
   log("");
@@ -1030,6 +1060,14 @@ async function main(): Promise<void> {
           process.exit(1);
         }
         await setSwapModule(config, args[1], environment, args[2]);
+        break;
+
+      case "authorizeRouter":
+        if (!args[1]) {
+          error("Usage: bun safe authorizeRouter <chain>");
+          process.exit(1);
+        }
+        await authorizeRouter(config, args[1], environment);
         break;
 
       case "addPaymentToken":

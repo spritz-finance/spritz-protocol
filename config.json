@@ -17,11 +17,11 @@
     },
     "OpenOceanModule": {
       "salt": "0xbadfaceb351045374d7fd1d3915e62501ba9916c000000000000000000000001",
-      "args": ["${chain.openOcean}", "${chain.weth}"]
+      "args": ["SpritzRouter", "${chain.openOcean}", "${chain.weth}"]
     },
     "ParaSwapModule": {
       "salt": "0xbadfaceb351045374d7fd1d3915e62501ba9916c000000000000000000000002",
-      "args": ["${chain.paraSwapRegistry}", "${chain.weth}"]
+      "args": ["SpritzRouter", "${chain.paraSwapRegistry}", "${chain.weth}"]
     }
   },
   "environments": {
